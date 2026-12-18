@@ -2,24 +2,40 @@ package main
 
 import (
 	"context"
-	"os"
+	"log"
+
+	"cinema/internal/config"
+	"cinema/internal/pkg/logger"
+	"cinema/internal/pkg/response"
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/server"
-	"github.com/cloudwego/hertz/pkg/protocol/consts"
+	"go.uber.org/zap"
 )
 
-// 服务入口 :加载配置，装配依赖、注册路由 启动http服务
+// main 是服务入口：加载配置、装配依赖、注册路由并启动 HTTP 服务（随章节逐步补齐各模块）。
 func main() {
-	addr := os.Getenv("ADDR")
-	if addr == "" {
-		addr = ":8080"
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("load config: %v", err)
 	}
-	h := server.Default(server.WithHostPorts(addr))
+
+	logg, err := logger.New(cfg.Env, cfg.LogLevel)
+	if err != nil {
+		log.Fatalf("init logger: %v", err)
+	}
+	defer func() { _ = logg.Sync() }()
+
+	h := server.Default(server.WithHostPorts(cfg.Addr))
+
 	h.GET("/healthz", func(ctx context.Context, c *app.RequestContext) {
-		c.JSON(consts.StatusOK, map[string]string{
-			"status": "ok",
+		response.OK(ctx, c, map[string]string{
+			"status":  "ok",
+			"service": cfg.ServiceName,
+			"env":     cfg.Env,
 		})
 	})
+
+	logg.Info("starting cinema api", zap.String("addr", cfg.Addr), zap.String("env", cfg.Env))
 	h.Spin()
 }
