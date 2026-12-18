@@ -1,3 +1,4 @@
+// Package apperr 定义统一的业务错误类型与稳定错误码，供 handler/service 与响应层复用。
 package apperr
 
 import (
@@ -8,10 +9,10 @@ import (
 
 // AppError 表示带 HTTP 状态码、稳定业务码与消息的结构化业务错误。
 type AppError struct {
-	HTTPStatus int
-	Code       int
-	Message    string
-	Err        error
+	HTTPStatus int    // 返回给客户端的 HTTP 状态码
+	Code       int    // 稳定业务错误码，客户端据此做分支处理
+	Message    string // 可对外展示的错误描述
+	Err        error  // 底层原始错误，仅用于日志和排查，不直接暴露给客户端
 }
 
 // Error 实现 error 接口，输出错误码与描述。
@@ -29,29 +30,33 @@ func (e *AppError) Unwrap() error {
 
 // Stable business error codes (1xxxx: client/auth, 2xxxx: catalog/booking, 3xxxx: order/payment, 5xxxx: system).
 const (
-	CodeOK               = 0
-	CodeBadRequest       = 10001
-	CodeUnauthorized     = 10002
-	CodeForbidden        = 10003
-	CodeNotFound         = 10004
-	CodeConflict         = 10005
-	CodeTooManyRequests  = 10006
-	CodeDuplicateRequest = 10007
+	CodeOK               = 0     // 成功
+	CodeBadRequest       = 10001 // 参数错误
+	CodeUnauthorized     = 10002 // 未认证
+	CodeForbidden        = 10003 // 权限不足
+	CodeNotFound         = 10004 // 资源不存在
+	CodeConflict         = 10005 // 资源冲突
+	CodeTooManyRequests  = 10006 // 触发限流
+	CodeDuplicateRequest = 10007 // 重复请求
 
-	CodeUserExists        = 10101
-	CodeInvalidCredential = 10102
-	CodeTokenExpired      = 10103
-	CodeTokenRevoked      = 10104
+	// 用户与认证相关错误码
+	CodeUserExists        = 10101 // 用户已存在
+	CodeInvalidCredential = 10102 // 账号或密码错误
+	CodeTokenExpired      = 10103 // Token 已过期
+	CodeTokenRevoked      = 10104 // Token 已吊销
 
-	CodeShowtimeNotFound  = 20001
-	CodeSeatAlreadyHeld   = 20002
-	CodeTooManySeats      = 20003
-	CodeInvalidSeat       = 20004
-	CodeSessionNotFound   = 20005
-	CodeSessionNotOwned   = 20006
-	CodeOrderStateInvalid = 30001
-	CodePaymentInvalid    = 30002
+	// 影片/场次/选座相关错误码
+	CodeShowtimeNotFound = 20001 // 场次不存在
+	CodeSeatAlreadyHeld  = 20002 // 座位已被锁定或售出
+	CodeTooManySeats     = 20003 // 超过单次可选座位上限
+	CodeInvalidSeat      = 20004 // 非法座位号
+	CodeSessionNotFound  = 20005 // 选座会话不存在
+	CodeSessionNotOwned  = 20006 // 选座会话不属于当前用户
+	// 订单与支付相关错误码
+	CodeOrderStateInvalid = 30001 // 订单状态不允许当前操作
+	CodePaymentInvalid    = 30002 // 支付结果校验失败
 
+	// 系统内部错误码
 	CodeInternal = 50000
 )
 

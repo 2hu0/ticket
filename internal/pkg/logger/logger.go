@@ -1,3 +1,4 @@
+// Package logger 封装 zap 日志初始化以及 request_id / trace_id 的上下文传递。
 package logger
 
 import (
@@ -12,12 +13,13 @@ import (
 type ctxKey string
 
 const (
-	requestIDKey ctxKey = "request_id"
-	traceIDKey   ctxKey = "trace_id"
+	requestIDKey ctxKey = "request_id" // 请求链路 ID 的 context key
+	traceIDKey   ctxKey = "trace_id"   // 分布式追踪 ID 的 context key
 )
 
 // New 构造 zap 日志：prod 输出 JSON，dev 输出带颜色的可读控制台格式；非法级别回退 info。
 func New(env, level string) (*zap.Logger, error) {
+	// 根据环境选择编码格式：生产环境便于日志采集，开发环境便于人眼阅读。
 	var cfg zap.Config
 	if env == "prod" {
 		cfg = zap.NewProductionConfig()
@@ -26,6 +28,7 @@ func New(env, level string) (*zap.Logger, error) {
 		cfg.EncoderConfig.EncodeLevel = zapcore.CapitalColorLevelEncoder
 	}
 
+	// 解析日志级别；传入非法级别时降级为 info，避免因配置错误导致服务无法启动。
 	var lvl zapcore.Level
 	if err := lvl.UnmarshalText([]byte(strings.ToLower(level))); err != nil {
 		lvl = zapcore.InfoLevel
@@ -66,6 +69,7 @@ func FromContext(ctx context.Context, base *zap.Logger) *zap.Logger {
 		base = zap.NewNop()
 	}
 	fields := make([]zap.Field, 0, 2)
+	// 仅当 context 中存在对应 ID 时才附加字段，避免输出空字段。
 	if rid := RequestIDFrom(ctx); rid != "" {
 		fields = append(fields, zap.String("request_id", rid))
 	}

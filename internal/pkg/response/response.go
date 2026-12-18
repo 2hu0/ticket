@@ -1,3 +1,4 @@
+// Package response 封装统一的 JSON 响应结构与成功/错误响应输出方法。
 package response
 
 import (
@@ -12,10 +13,10 @@ import (
 
 // Envelope 是所有接口统一的 JSON 响应信封（业务码 + 消息 + 数据 + request_id）。
 type Envelope struct {
-	Code      int    `json:"code"`
-	Message   string `json:"message"`
-	Data      any    `json:"data,omitempty"`
-	RequestID string `json:"request_id,omitempty"`
+	Code      int    `json:"code"`                 // 业务码，0 表示成功
+	Message   string `json:"message"`              // 提示信息
+	Data      any    `json:"data,omitempty"`       // 业务数据，为空时省略字段
+	RequestID string `json:"request_id,omitempty"` // 请求追踪 ID，便于日志关联排查
 }
 
 // OK 输出统一 200 成功响应包裹 data。
@@ -48,7 +49,8 @@ func Accepted(ctx context.Context, c *app.RequestContext, data any) {
 	})
 }
 
-// Error 把任意 error 转成 AppError 并按统一 JSON 信封写回客户端。
+// Error 把任意 error 转成 AppError 并按统一 JSON 信封写回客户端；
+// 非 *AppError 类型的错误会被错误层统一视为 500，避免泄露内部细节。
 func Error(ctx context.Context, c *app.RequestContext, err error) {
 	ae := apperr.From(err)
 	c.JSON(ae.HTTPStatus, Envelope{
